@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const PREVIEW = "Мозг читает быстрее, когда видит начало слова. Focus helps your eyes glide.";
+const PREVIEW = "Мозг читает быстрее, когда видит начало слова.";
 let host = "";
 let s = { ...FR_DEFAULTS };
 

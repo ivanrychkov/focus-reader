@@ -167,11 +167,14 @@ test("окно настроек открывается без ошибок", asy
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 300, height: 640 });
+  await page.setViewportSize({ width: 380, height: 300 });
   await page.goto(`chrome-extension://${id}/popup.html`);
   await page.waitForSelector("#preview .fr-h");
   assert.equal(await page.isChecked("#enabled"), true);
   assert.equal(await page.isChecked("#ruler"), true);
+  // Chrome ограничивает окно расширения 600px по высоте — иначе появится прокрутка
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  assert.ok(height <= 500, `окно настроек слишком высокое: ${height}px`);
   assert.deepEqual(errors, []);
   if (shots) await page.screenshot({ path: join(shots, "popup.png"), fullPage: true });
   await page.close();
