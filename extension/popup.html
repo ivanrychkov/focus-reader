@@ -24,7 +24,13 @@
   .sw input:checked + i { background: var(--acc); }
   .sw input:checked + i::before { transform: translateX(16px); }
   .big { font-size: 15px; font-weight: 600; }
-  #preview { margin: 6px 10px; padding: 8px 12px; background: #fff; color: #111; border-radius: 10px; font-size: 14px; }
+  .ctl { display: flex; align-items: center; gap: 10px; }
+  .all { font-size: 12px; color: var(--mut); cursor: pointer; padding: 2px 8px; border: 1px solid #44444b; border-radius: 20px; user-select: none; }
+  .all input { display: none; }
+  .all:has(input:checked) { color: var(--bg); background: var(--acc); border-color: var(--acc); }
+  .all:has(input:disabled) { opacity: .4; cursor: default; }
+  .card.off .pair, .card.off #preview { opacity: .45; }
+  #preview { margin: 4px 0 4px; padding: 6px 10px; background: #fff; color: #111; border-radius: 10px; font-size: 14px; }
   #preview .fr-h { font-weight: 700; }
   footer { color: var(--mut); font-size: 11px; padding: 2px 14px 10px; }
   .hint { color: var(--mut); font-size: 11px; }
@@ -38,20 +44,15 @@
     <div id="host"></div>
   </header>
 
-  <div class="card">
+  <div class="card" id="card-bionic">
     <div class="row">
-      <div class="big">На этом сайте</div>
-      <label class="sw"><input type="checkbox" id="site"><i></i></label>
+      <div class="big">Бионическое чтение</div>
+      <div class="ctl">
+        <label class="all" title="Включать на всех сайтах, где не задано иначе"><input type="checkbox" id="bionicAll">везде</label>
+        <label class="sw" title="На этом сайте"><input type="checkbox" id="bionic"><i></i></label>
+      </div>
     </div>
-    <div class="row">
-      <div title="Для сайтов без своей настройки">По умолчанию везде</div>
-      <label class="sw"><input type="checkbox" id="enabled"><i></i></label>
-    </div>
-  </div>
-
-  <div id="preview"></div>
-
-  <div class="card">
+    <div id="preview"></div>
     <div class="pair">
     <label class="sl">Выделение <span id="strengthV"></span>
       <input type="range" id="strength" min="0.25" max="0.7" step="0.05"></label>
@@ -60,10 +61,13 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="card-ruler">
     <div class="row">
-      <div title="Подсвечивает строку под курсором. Двигать с клавиатуры: Alt+↑ / Alt+↓">Линейка чтения <span class="hint">Alt+↑↓</span></div>
-      <label class="sw"><input type="checkbox" id="ruler"><i></i></label>
+      <div class="big" title="Подсвечивает строку под курсором. Двигать с клавиатуры: Alt+↑ / Alt+↓">Линейка чтения</div>
+      <div class="ctl">
+        <label class="all" title="Включать на всех сайтах, где не задано иначе"><input type="checkbox" id="rulerAll">везде</label>
+        <label class="sw" title="На этом сайте"><input type="checkbox" id="ruler"><i></i></label>
+      </div>
     </div>
     <div class="pair">
     <label class="sl">Высота <span id="rulerHeightV"></span>
@@ -71,9 +75,15 @@
     <label class="sl">Затемнение <span id="rulerDimV"></span>
       <input type="range" id="rulerDim" min="0.15" max="0.8" step="0.05"></label>
     </div>
+  </div>
+
+  <div class="card" id="card-spacing">
     <div class="row">
-      <div>Просторный текст</div>
-      <label class="sw"><input type="checkbox" id="spacing"><i></i></label>
+      <div class="big">Интервалы</div>
+      <div class="ctl">
+        <label class="all" title="Включать на всех сайтах, где не задано иначе"><input type="checkbox" id="spacingAll">везде</label>
+        <label class="sw" title="На этом сайте"><input type="checkbox" id="spacing"><i></i></label>
+      </div>
     </div>
     <div class="pair">
     <label class="sl">Высота строки <span id="lineHeightV"></span>
@@ -83,7 +93,7 @@
     </div>
   </div>
 
-  <footer><kbd>Alt+B</kbd> сайт · <kbd>Alt+R</kbd> линейка · <kbd>Alt+S</kbd> интервалы · <a href="#" id="shortcuts">изменить</a></footer>
+  <footer title="Горячие клавиши переключают функцию на текущем сайте"><kbd>Alt+B</kbd> чтение · <kbd>Alt+R</kbd> линейка · <kbd>Alt+S</kbd> интервалы · <a href="#" id="shortcuts">изменить</a></footer>
   <script src="shared.js"></script>
   <script src="popup.js"></script>
 </body>

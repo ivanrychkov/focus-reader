@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadShared } from "./load-shared.mjs";
 
-const { FR_DEFAULTS, frFixationLength, frSplitText, frIsSiteEnabled, frSetDefaultEnabled } = loadShared();
+const { FR_DEFAULTS, FR_FEATURES, frLoad, frFeatureOn, frSetSiteFeature, frSetDefaultFeature, frFixationLength, frSplitText } = loadShared();
+const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const render = (parts) =>
   parts.map((p) => (typeof p === "string" ? p : `[${p.head}]${p.tail}`)).join("");
@@ -48,31 +49,62 @@ test("эмодзи и составные символы не разрывают�
   assert.equal(joined, "café 😀 naïve");
 });
 
-test("персональная настройка сайта важнее общей", () => {
-  const s = { ...FR_DEFAULTS, enabled: true, siteOverrides: { "mail.example.com": false } };
-  assert.equal(frIsSiteEnabled(s, "mail.example.com"), false);
-  assert.equal(frIsSiteEnabled(s, "wiki.example.com"), true);
-  assert.equal(frIsSiteEnabled({ ...s, enabled: false }, "wiki.example.com"), false);
-  assert.equal(frIsSiteEnabled({ ...s, siteOverrides: { constructor: true } }, "toString"), true);
+test("по умолчанию включено только бионическое чтение", () => {
+  const s = frLoad({});
+  assert.equal(frFeatureOn(s, "a.com", "bionic"), true);
+  assert.equal(frFeatureOn(s, "a.com", "ruler"), false);
+  assert.equal(frFeatureOn(s, "a.com", "spacing"), false);
 });
 
-test("«По умолчанию везде» не меняет переключатель текущего сайта", () => {
-  for (const startDefault of [true, false]) {
-    let s = { ...FR_DEFAULTS, enabled: startDefault, siteOverrides: {} };
-    const before = frIsSiteEnabled(s, "news.example.com");
-    for (const next of [!startDefault, startDefault, !startDefault]) {
-      s = { ...s, ...frSetDefaultEnabled(s, "news.example.com", next) };
-      assert.equal(s.enabled, next);
-      assert.equal(frIsSiteEnabled(s, "news.example.com"), before);
+test("функции включаются на сайте независимо друг от друга", () => {
+  let s = frLoad({});
+  s = { ...s, ...frSetSiteFeature(s, "a.com", "ruler", true) };
+  s = { ...s, ...frSetSiteFeature(s, "a.com", "bionic", false) };
+  assert.equal(frFeatureOn(s, "a.com", "ruler"), true);
+  assert.equal(frFeatureOn(s, "a.com", "bionic"), false);
+  assert.equal(frFeatureOn(s, "a.com", "spacing"), false);
+});
+
+test("включение на одном сайте не протекает на другие", () => {
+  let s = frLoad({});
+  s = { ...s, ...frSetSiteFeature(s, "a.com", "ruler", true) };
+  assert.equal(frFeatureOn(s, "google.com", "ruler"), false);
+});
+
+test("«везде» не меняет переключатель текущего сайта, но действует на остальные", () => {
+  for (const f of FR_FEATURES) {
+    let s = frLoad({});
+    const before = frFeatureOn(s, "a.com", f);
+    for (const v of [!before, before, !before]) {
+      s = { ...s, ...frSetDefaultFeature(s, "a.com", f, v) };
+      assert.equal(frFeatureOn(s, "a.com", f), before, f);
+      assert.equal(frFeatureOn(s, "other.com", f), v, f);
     }
   }
 });
 
-test("«По умолчанию везде» действует на остальные сайты и не трогает их настройки", () => {
-  const s = { ...FR_DEFAULTS, enabled: true, siteOverrides: { "mail.example.com": false } };
-  const next = { ...s, ...frSetDefaultEnabled(s, "news.example.com", false) };
-  assert.equal(frIsSiteEnabled(next, "other.example.com"), false);
-  assert.equal(next.siteOverrides["mail.example.com"], false);
-  // без сайта (служебная страница) меняется только общая настройка
-  assert.equal(JSON.stringify(frSetDefaultEnabled(s, "", false)), JSON.stringify({ enabled: false }));
+test("«везде» без сайта (служебная страница) меняет только общую настройку", () => {
+  const s = frLoad({});
+  assert.deepEqual(plain(frSetDefaultFeature(s, "", "ruler", true)), { featureDefaults: { bionic: true, ruler: true, spacing: false } });
+});
+
+test("настройки 1.x переносятся без изменений поведения", () => {
+  const s = frLoad({ enabled: false, ruler: true, spacing: false, strength: 0.6,
+    siteOverrides: { "wiki.org": true, "mail.com": false } });
+  assert.equal(s.schema, 2);
+  assert.equal(s.strength, 0.6);
+  // wiki.org: раньше включено — выделение и общая линейка
+  assert.deepEqual([frFeatureOn(s, "wiki.org", "bionic"), frFeatureOn(s, "wiki.org", "ruler")], [true, true]);
+  // mail.com: раньше выключено целиком
+  assert.deepEqual([...FR_FEATURES].map((f) => frFeatureOn(s, "mail.com", f)), [false, false, false]);
+  // прочие сайты: общий выключатель был off — выделения нет, линейка была общей
+  assert.equal(frFeatureOn(s, "x.com", "bionic"), false);
+  assert.equal(frFeatureOn(s, "x.com", "ruler"), true);
+});
+
+test("уже перенесённые настройки не переносятся повторно", () => {
+  const s = frLoad({ schema: 2, enabled: false, featureDefaults: { bionic: true }, sites: { "a.com": { ruler: true } } });
+  assert.equal(frFeatureOn(s, "x.com", "bionic"), true);
+  assert.equal(frFeatureOn(s, "a.com", "ruler"), true);
+  assert.equal(frFeatureOn(s, "toString", "bionic"), true);
 });

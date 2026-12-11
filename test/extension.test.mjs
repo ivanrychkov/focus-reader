@@ -43,7 +43,7 @@ before(async () => {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(PAGE);
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(0, r));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 
   userDataDir = await mkdtemp(join(tmpdir(), "focus-reader-"));
@@ -63,7 +63,8 @@ after(async () => {
   if (userDataDir) await rm(userDataDir, { recursive: true, force: true });
 });
 
-const setSettings = (patch) => sw.evaluate((p) => chrome.storage.sync.set(p), patch);
+const setSettings = (patch) => sw.evaluate((p) => chrome.storage.sync.set({ schema: 2, ...p }), patch);
+const setRaw = (raw) => sw.evaluate((p) => chrome.storage.sync.set(p), raw);
 const resetSettings = () => sw.evaluate(() => chrome.storage.sync.clear());
 
 async function openPage(path = "/") {
@@ -105,10 +106,10 @@ test("не ломает вёрстку: flex-кнопки и агрессивн�
     return { btn: r("#btn"), safe: r("#safe-text"), card: r("#card"), btnText: document.querySelector("#btn").innerText };
   });
   // эталон — та же страница без расширения
-  await setSettings({ enabled: false });
+  await setSettings({ featureDefaults: { bionic: false } });
   await page.waitForFunction(() => !document.querySelector("fr-w"));
   const plain = await measure();
-  await setSettings({ enabled: true });
+  await setSettings({ featureDefaults: { bionic: true } });
   await page.waitForSelector("#btn fr-w");
   await page.waitForSelector("#safe-text fr-w");
   const styled = await measure();
@@ -131,13 +132,13 @@ test("обрабатывает текст, добавленный после з�
 test("линейка и интервалы включаются, а выключение откатывает всё", async () => {
   await resetSettings();
   const { page } = await openPage();
-  await setSettings({ ruler: true, spacing: true });
+  await setSettings({ featureDefaults: { ruler: true, spacing: true } });
   await page.mouse.move(640, 250);
   await page.waitForSelector("#fr-ruler-band");
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")));
   if (shots) await page.screenshot({ path: join(shots, "page.png") });
 
-  await setSettings({ enabled: false });
+  await setSettings({ sites: { "127.0.0.1": { bionic: false, ruler: false, spacing: false } } });
   await page.waitForFunction(() => !document.querySelector("fr-w") && !document.getElementById("fr-ruler-band"));
   assert.equal(await page.$eval("#ru", (e) => e.innerHTML.startsWith("Синдром дефицита")), true);
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")), false);
@@ -148,7 +149,7 @@ test("высота строки и расстояние между словам�
   await resetSettings();
   const { page } = await openPage();
   const style = () => page.$eval("#en", (e) => { const s = getComputedStyle(e); return [parseFloat(s.lineHeight) / parseFloat(s.fontSize), parseFloat(s.wordSpacing) / parseFloat(s.fontSize)]; });
-  await setSettings({ spacing: true, lineHeight: 2.2, wordSpacing: 0.3 });
+  await setSettings({ featureDefaults: { spacing: true }, lineHeight: 2.2, wordSpacing: 0.3 });
   await page.waitForFunction(() => document.documentElement.classList.contains("fr-spacing"));
   await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--fr-line-height").trim() === "2.2");
   const [lh, ws] = await style();
@@ -157,9 +158,44 @@ test("высота строки и расстояние между словам�
   await page.close();
 });
 
+const pageState = (page) => page.evaluate(() => ({
+  bionic: !!document.querySelector("fr-w"),
+  ruler: !!document.getElementById("fr-ruler-band"),
+  spacing: document.documentElement.classList.contains("fr-spacing"),
+}));
+
+async function openAt(origin) {
+  const page = await ctx.newPage();
+  await page.goto(baseUrl.replace("127.0.0.1", origin));
+  await page.waitForTimeout(800);
+  return page;
+}
+
+test("функции на сайте независимы, и включение на одном сайте не протекает на другой", async () => {
+  await resetSettings();
+  await setSettings({ sites: { "127.0.0.1": { bionic: false, ruler: true } } });
+  const here = await openAt("127.0.0.1");
+  assert.deepEqual(await pageState(here), { bionic: false, ruler: true, spacing: false });
+  const other = await openAt("localhost");
+  assert.deepEqual(await pageState(other), { bionic: true, ruler: false, spacing: false });
+  await here.close();
+  await other.close();
+});
+
+test("настройки версии 1.x подхватываются без переустановки", async () => {
+  await resetSettings();
+  await setRaw({ enabled: true, ruler: true, siteOverrides: { "127.0.0.1": false } });
+  const off = await openAt("127.0.0.1");
+  assert.deepEqual(await pageState(off), { bionic: false, ruler: false, spacing: false });
+  const on = await openAt("localhost");
+  assert.deepEqual(await pageState(on), { bionic: true, ruler: true, spacing: false });
+  await off.close();
+  await on.close();
+});
+
 test("настройка конкретного сайта важнее общей", async () => {
   await resetSettings();
-  await setSettings({ enabled: false, siteOverrides: { "127.0.0.1": true } });
+  await setSettings({ featureDefaults: { bionic: false }, sites: { "127.0.0.1": { bionic: true } } });
   const { page } = await openPage();
   assert.ok((await page.$$("fr-w")).length > 0);
   await page.close();
@@ -175,7 +211,7 @@ test("сила выделения применяется на лету", async (
 
 test("окно настроек открывается без ошибок", async () => {
   await resetSettings();
-  await setSettings({ ruler: true });
+  await setSettings({ featureDefaults: { ruler: true } });
   const id = new URL(sw.url()).host;
   const page = await ctx.newPage();
   const errors = [];
@@ -183,8 +219,9 @@ test("окно настроек открывается без ошибок", asy
   await page.setViewportSize({ width: 380, height: 300 });
   await page.goto(`chrome-extension://${id}/popup.html`);
   await page.waitForSelector("#preview .fr-h");
-  assert.equal(await page.isChecked("#enabled"), true);
-  assert.equal(await page.isChecked("#ruler"), true);
+  assert.equal(await page.isChecked("#bionicAll"), true);
+  assert.equal(await page.isChecked("#rulerAll"), true);
+  assert.equal(await page.isChecked("#spacingAll"), false);
   // Chrome ограничивает окно расширения 600px по высоте — иначе появится прокрутка
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   assert.ok(height <= 500, `окно настроек слишком высокое: ${height}px`);

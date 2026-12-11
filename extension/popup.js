@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const PREVIEW = "Мозг читает быстрее, когда видит начало слова.";
 let host = "";
-let s = { ...FR_DEFAULTS };
+let s = frLoad({});
 
 const fmt = {
   strength: (v) => Math.round(v * 100) + "%",
@@ -24,26 +24,28 @@ function renderPreview() {
 }
 
 function render() {
-  $("host").textContent = host || "эта страница недоступна для расширений";
-  $("site").checked = frIsSiteEnabled(s, host);
-  $("site").disabled = !host;
-  $("enabled").checked = s.enabled;
-  $("ruler").checked = s.ruler;
-  $("spacing").checked = s.spacing;
+  $("host").textContent = host ? `Переключатели — для ${host}` : "Эта страница недоступна для расширений";
+  for (const f of FR_FEATURES) {
+    const on = frFeatureOn(s, host, f);
+    $(f).checked = on;
+    $(f).disabled = !host;
+    $(f + "All").checked = !!s.featureDefaults[f];
+    $("card-" + f).classList.toggle("off", !on);
+  }
   for (const k of Object.keys(fmt)) { $(k).value = s[k]; $(k + "V").textContent = fmt[k](s[k]); }
   renderPreview();
 }
 
 function save(patch) {
   Object.assign(s, patch);
-  chrome.storage.sync.set(patch);
+  chrome.storage.sync.set({ ...patch, schema: 2 });
   render();
 }
 
-$("site").addEventListener("change", (e) => save({ siteOverrides: { ...s.siteOverrides, [host]: e.target.checked } }));
-$("enabled").addEventListener("change", (e) => save(frSetDefaultEnabled(s, host, e.target.checked)));
-$("ruler").addEventListener("change", (e) => save({ ruler: e.target.checked }));
-$("spacing").addEventListener("change", (e) => save({ spacing: e.target.checked }));
+for (const f of FR_FEATURES) {
+  $(f).addEventListener("change", (e) => save(frSetSiteFeature(s, host, f, e.target.checked)));
+  $(f + "All").addEventListener("change", (e) => save(frSetDefaultFeature(s, host, f, e.target.checked)));
+}
 for (const k of Object.keys(fmt)) {
   $(k).addEventListener("input", (e) => { s[k] = Number(e.target.value); $(k + "V").textContent = fmt[k](s[k]); renderPreview(); });
   $(k).addEventListener("change", (e) => save({ [k]: Number(e.target.value) }));
@@ -59,5 +61,12 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
     const u = new URL(tab.url);
     if (/^https?:|^file:/.test(u.protocol)) host = u.hostname || "file";
   } catch {}
-  chrome.storage.sync.get(FR_DEFAULTS, (st) => { s = { ...FR_DEFAULTS, ...st }; render(); });
+  chrome.storage.sync.get(null, (raw) => {
+    s = frLoad(raw);
+    if (raw.schema !== 2) {
+      // настройки из версии 1.x — переносим (обычно это уже сделал background)
+      chrome.storage.sync.set(s, () => chrome.storage.sync.remove(FR_LEGACY_KEYS));
+    }
+    render();
+  });
 });

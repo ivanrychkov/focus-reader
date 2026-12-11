@@ -10,7 +10,6 @@
   ]);
   const HAS_LETTER = /\p{L}/u;
 
-  let settings = { ...FR_DEFAULTS };
   let bionicOn = false;
   let observer = null;
   let pending = new Set();
@@ -191,31 +190,29 @@
   // ---------- Применение настроек ----------
 
   function apply(prev) {
-    const on = frIsSiteEnabled(settings, HOST);
-    document.documentElement.style.setProperty("--fr-tail-opacity", settings.tailOpacity);
+    const root = document.documentElement;
+    root.style.setProperty("--fr-tail-opacity", settings.tailOpacity);
+    root.style.setProperty("--fr-line-height", settings.lineHeight);
+    root.style.setProperty("--fr-word-spacing", settings.wordSpacing + "em");
 
-    if (on) {
+    if (frFeatureOn(settings, HOST, "bionic")) {
       if (prev && bionicOn && (prev.strength !== settings.strength || prev.minWordLen !== settings.minWordLen)) refreshBionic();
       else applyBionic();
     } else {
       removeBionic();
     }
-
-    if (on && settings.ruler) enableRuler(); else disableRuler();
-    document.documentElement.style.setProperty("--fr-line-height", settings.lineHeight);
-    document.documentElement.style.setProperty("--fr-word-spacing", settings.wordSpacing + "em");
-    document.documentElement.classList.toggle("fr-spacing", on && !!settings.spacing);
+    if (frFeatureOn(settings, HOST, "ruler")) enableRuler(); else disableRuler();
+    root.classList.toggle("fr-spacing", frFeatureOn(settings, HOST, "spacing"));
   }
 
-  chrome.storage.sync.get(FR_DEFAULTS, (s) => {
-    settings = { ...FR_DEFAULTS, ...s };
-    apply(null);
-  });
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "sync") return;
-    const prev = { ...settings };
-    for (const [k, v] of Object.entries(changes)) settings[k] = v.newValue ?? FR_DEFAULTS[k];
-    apply(prev);
-  });
+  let settings = frLoad({});
+  function reload() {
+    chrome.storage.sync.get(null, (raw) => {
+      const prev = settings;
+      settings = frLoad(raw);
+      apply(prev);
+    });
+  }
+  reload();
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === "sync") reload(); });
 })();
