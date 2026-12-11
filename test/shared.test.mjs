@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadShared } from "./load-shared.mjs";
 
-const { FR_DEFAULTS, frFixationLength, frSplitText, frIsSiteEnabled } = loadShared();
+const { FR_DEFAULTS, frFixationLength, frSplitText, frIsSiteEnabled, frSetDefaultEnabled } = loadShared();
 
 const render = (parts) =>
   parts.map((p) => (typeof p === "string" ? p : `[${p.head}]${p.tail}`)).join("");
@@ -54,4 +54,25 @@ test("персональная настройка сайта важнее общ
   assert.equal(frIsSiteEnabled(s, "wiki.example.com"), true);
   assert.equal(frIsSiteEnabled({ ...s, enabled: false }, "wiki.example.com"), false);
   assert.equal(frIsSiteEnabled({ ...s, siteOverrides: { constructor: true } }, "toString"), true);
+});
+
+test("«По умолчанию везде» не меняет переключатель текущего сайта", () => {
+  for (const startDefault of [true, false]) {
+    let s = { ...FR_DEFAULTS, enabled: startDefault, siteOverrides: {} };
+    const before = frIsSiteEnabled(s, "news.example.com");
+    for (const next of [!startDefault, startDefault, !startDefault]) {
+      s = { ...s, ...frSetDefaultEnabled(s, "news.example.com", next) };
+      assert.equal(s.enabled, next);
+      assert.equal(frIsSiteEnabled(s, "news.example.com"), before);
+    }
+  }
+});
+
+test("«По умолчанию везде» действует на остальные сайты и не трогает их настройки", () => {
+  const s = { ...FR_DEFAULTS, enabled: true, siteOverrides: { "mail.example.com": false } };
+  const next = { ...s, ...frSetDefaultEnabled(s, "news.example.com", false) };
+  assert.equal(frIsSiteEnabled(next, "other.example.com"), false);
+  assert.equal(next.siteOverrides["mail.example.com"], false);
+  // без сайта (служебная страница) меняется только общая настройка
+  assert.equal(JSON.stringify(frSetDefaultEnabled(s, "", false)), JSON.stringify({ enabled: false }));
 });

@@ -1,6 +1,6 @@
 {
   "name": "focus-reader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Chrome-расширение для бионического чтения, с линейкой и интервалами для людей с СДВГ",
   "license": "MIT",
@@ -17,5 +17,7 @@
     "fflate": "^0.8.2",
     "playwright": "1.63.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -46,6 +46,20 @@ function frIsSiteEnabled(settings, host) {
   return Object.prototype.hasOwnProperty.call(o, host) ? !!o[host] : !!settings.enabled;
 }
 
+// Изменения настроек при переключении «По умолчанию везде».
+// Текущий сайт запоминает своё состояние, чтобы его переключатель не менялся
+// вместе с общим: это независимые настройки.
+function frSetDefaultEnabled(settings, host, enabled) {
+  var patch = { enabled: !!enabled };
+  var o = settings.siteOverrides || {};
+  if (host && !Object.prototype.hasOwnProperty.call(o, host)) {
+    var pinned = Object.assign({}, o);
+    pinned[host] = frIsSiteEnabled(settings, host);
+    patch.siteOverrides = pinned;
+  }
+  return patch;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { FR_DEFAULTS, FR_WORD_RE, frFixationLength, frSplitText, frIsSiteEnabled };
+  module.exports = { FR_DEFAULTS, FR_WORD_RE, frFixationLength, frSplitText, frIsSiteEnabled, frSetDefaultEnabled };
 }

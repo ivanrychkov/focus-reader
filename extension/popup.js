@@ -39,7 +39,7 @@ function save(patch) {
 }
 
 $("site").addEventListener("change", (e) => save({ siteOverrides: { ...s.siteOverrides, [host]: e.target.checked } }));
-$("enabled").addEventListener("change", (e) => save({ enabled: e.target.checked }));
+$("enabled").addEventListener("change", (e) => save(frSetDefaultEnabled(s, host, e.target.checked)));
 $("ruler").addEventListener("change", (e) => save({ ruler: e.target.checked }));
 $("spacing").addEventListener("change", (e) => save({ spacing: e.target.checked }));
 for (const k of Object.keys(fmt)) {
