@@ -1,0 +1,48 @@
+/* Свои теги + жёсткий сброс: стили сайта не должны влиять на разметку слов. */
+fr-g, fr-w, fr-h, fr-t {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  float: none !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  font: inherit !important;
+  color: inherit !important;
+  text-decoration: inherit !important;
+  text-transform: inherit !important;
+  letter-spacing: inherit !important;
+  word-spacing: inherit !important;
+  vertical-align: baseline !important;
+  white-space: inherit !important;
+}
+fr-h { font-weight: 700 !important; }
+fr-t { opacity: var(--fr-tail-opacity, 0.7) !important; }
+
+#fr-ruler-top, #fr-ruler-bottom {
+  position: fixed; left: 0; right: 0;
+  background: rgba(0, 0, 0, var(--fr-ruler-dim, 0.45));
+  pointer-events: none; z-index: 2147483646;
+  transition: height 60ms linear, top 60ms linear;
+}
+#fr-ruler-top { top: 0; }
+#fr-ruler-band {
+  position: fixed; left: 0; right: 0; pointer-events: none; z-index: 2147483646;
+  border-top: 2px solid rgba(255, 200, 0, 0.8);
+  border-bottom: 2px solid rgba(255, 200, 0, 0.8);
+  transition: top 60ms linear;
+}
+
+html.fr-spacing p, html.fr-spacing li, html.fr-spacing dd,
+html.fr-spacing blockquote, html.fr-spacing td, html.fr-spacing article {
+  line-height: 1.8 !important;
+  word-spacing: 0.12em !important;
+  letter-spacing: 0.015em !important;
+}
+html.fr-spacing p { margin-bottom: 1.1em !important; }

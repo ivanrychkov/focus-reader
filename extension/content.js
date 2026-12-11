@@ -1,0 +1,219 @@
+(() => {
+  if (window.__focusReaderLoaded) return;
+  window.__focusReaderLoaded = true;
+
+  const HOST = location.hostname;
+  const SKIP_TAGS = new Set([
+    "SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SELECT", "OPTION",
+    "CODE", "PRE", "KBD", "SAMP", "VAR", "SVG", "MATH", "CANVAS", "IFRAME",
+    "TEMPLATE", "TITLE", "HEAD"
+  ]);
+  const HAS_LETTER = /\p{L}/u;
+
+  let settings = { ...FR_DEFAULTS };
+  let bionicOn = false;
+  let observer = null;
+  let pending = new Set();
+  let flushTimer = null;
+
+  // ---------- Бионическое чтение ----------
+
+  function shouldSkipParent(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (SKIP_TAGS.has(n.tagName)) return true;
+      if (n.tagName === "FR-G") return true;
+      if (n.isContentEditable) return true;
+      if (n.hasAttribute && n.hasAttribute("data-fr-skip")) return true;
+      if (n.getAttribute && n.getAttribute("aria-hidden") === "true") return true;
+    }
+    return false;
+  }
+
+  function transformTextNode(node) {
+    const text = node.nodeValue;
+    if (!text || !HAS_LETTER.test(text)) return;
+    const parent = node.parentElement;
+    if (!parent || shouldSkipParent(parent)) return;
+
+    const parts = frSplitText(text, settings.strength, settings.minWordLen);
+    if (!parts) return;
+    // Весь текстовый узел заворачиваем в один <fr-g>: в flex/grid-контейнере
+    // он становится одним элементом, как и исходный текст, и пробелы не теряются.
+    // Свои теги вместо span/b — чтобы стили сайта для span/b их не задевали.
+    const group = document.createElement("fr-g");
+    for (const part of parts) {
+      if (typeof part === "string") { group.appendChild(document.createTextNode(part)); continue; }
+      const w = document.createElement("fr-w");
+      const h = document.createElement("fr-h");
+      h.textContent = part.head;
+      const t = document.createElement("fr-t");
+      t.textContent = part.tail;
+      w.append(h, t);
+      group.appendChild(w);
+    }
+    parent.replaceChild(group, node);
+  }
+
+  function collectTextNodes(root) {
+    const out = [];
+    if (root.nodeType === Node.TEXT_NODE) { out.push(root); return out; }
+    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return out;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        return HAS_LETTER.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) out.push(n);
+    return out;
+  }
+
+  // Обрабатываем порциями, чтобы не подвешивать тяжёлые страницы
+  function processInChunks(nodes) {
+    let i = 0;
+    const step = (deadline) => {
+      if (!bionicOn) return;
+      const start = performance.now();
+      while (i < nodes.length) {
+        const n = nodes[i++];
+        if (n.isConnected) transformTextNode(n);
+        const timeLeft = deadline && deadline.timeRemaining ? deadline.timeRemaining() > 2 : performance.now() - start < 12;
+        if (!timeLeft) break;
+      }
+      if (i < nodes.length) schedule(step);
+    };
+    schedule(step);
+  }
+
+  function schedule(fn) {
+    if ("requestIdleCallback" in window) requestIdleCallback(fn, { timeout: 200 });
+    else setTimeout(fn, 16);
+  }
+
+  function applyBionic() {
+    if (bionicOn) return;
+    bionicOn = true;
+    document.documentElement.style.setProperty("--fr-tail-opacity", settings.tailOpacity);
+    processInChunks(collectTextNodes(document.body));
+    observer = new MutationObserver((mutations) => {
+      for (const mu of mutations) {
+        if (mu.type === "characterData") pending.add(mu.target);
+        for (const n of mu.addedNodes) {
+          if (n.nodeName === "FR-G") continue;
+          pending.add(n);
+        }
+      }
+      if (!flushTimer) flushTimer = setTimeout(flushPending, 250);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  function flushPending() {
+    flushTimer = null;
+    const roots = [...pending];
+    pending.clear();
+    const nodes = [];
+    for (const r of roots) if (r.isConnected) nodes.push(...collectTextNodes(r));
+    if (nodes.length) processInChunks(nodes);
+  }
+
+  function removeBionic() {
+    if (!bionicOn) return;
+    bionicOn = false;
+    if (observer) observer.disconnect();
+    observer = null;
+    pending.clear();
+    const parents = new Set();
+    document.querySelectorAll("fr-g").forEach((g) => {
+      const p = g.parentNode;
+      if (!p) return;
+      p.replaceChild(document.createTextNode(g.textContent), g);
+      parents.add(p);
+    });
+    parents.forEach((p) => p.normalize());
+  }
+
+  function refreshBionic() {
+    // перестраиваем при смене силы выделения
+    if (bionicOn) { removeBionic(); applyBionic(); }
+  }
+
+  // ---------- Линейка чтения ----------
+
+  let rulerEls = null;
+  let lastY = window.innerHeight / 3;
+
+  function placeRuler() {
+    if (!rulerEls) return;
+    const h = settings.rulerHeight;
+    const top = Math.max(0, lastY - h / 2);
+    rulerEls.top.style.height = top + "px";
+    rulerEls.band.style.top = top + "px";
+    rulerEls.band.style.height = h + "px";
+    rulerEls.bottom.style.top = top + h + "px";
+    rulerEls.bottom.style.bottom = "0";
+  }
+
+  function onMouseMove(e) {
+    lastY = e.clientY;
+    requestAnimationFrame(placeRuler);
+  }
+
+  function onKey(e) {
+    if (!rulerEls || e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    // Alt+↑ / Alt+↓ — двигать линейку с клавиатуры
+    if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      lastY += (e.key === "ArrowDown" ? 1 : -1) * settings.rulerHeight * 0.5;
+      lastY = Math.max(0, Math.min(window.innerHeight, lastY));
+      placeRuler();
+      e.preventDefault();
+    }
+  }
+
+  function enableRuler() {
+    document.documentElement.style.setProperty("--fr-ruler-dim", settings.rulerDim);
+    if (rulerEls) { placeRuler(); return; }
+    const mk = (id) => { const d = document.createElement("div"); d.id = id; d.setAttribute("data-fr-skip", ""); document.documentElement.appendChild(d); return d; };
+    rulerEls = { top: mk("fr-ruler-top"), band: mk("fr-ruler-band"), bottom: mk("fr-ruler-bottom") };
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("keydown", onKey, true);
+    placeRuler();
+  }
+
+  function disableRuler() {
+    if (!rulerEls) return;
+    Object.values(rulerEls).forEach((el) => el.remove());
+    rulerEls = null;
+    window.removeEventListener("mousemove", onMouseMove);
+    window.removeEventListener("keydown", onKey, true);
+  }
+
+  // ---------- Применение настроек ----------
+
+  function apply(prev) {
+    const on = frIsSiteEnabled(settings, HOST);
+    document.documentElement.style.setProperty("--fr-tail-opacity", settings.tailOpacity);
+
+    if (on) {
+      if (prev && bionicOn && (prev.strength !== settings.strength || prev.minWordLen !== settings.minWordLen)) refreshBionic();
+      else applyBionic();
+    } else {
+      removeBionic();
+    }
+
+    if (on && settings.ruler) enableRuler(); else disableRuler();
+    document.documentElement.classList.toggle("fr-spacing", on && !!settings.spacing);
+  }
+
+  chrome.storage.sync.get(FR_DEFAULTS, (s) => {
+    settings = { ...FR_DEFAULTS, ...s };
+    apply(null);
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "sync") return;
+    const prev = { ...settings };
+    for (const [k, v] of Object.entries(changes)) settings[k] = v.newValue ?? FR_DEFAULTS[k];
+    apply(prev);
+  });
+})();

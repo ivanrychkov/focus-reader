@@ -1,0 +1,19 @@
+name: Что-то сломалось
+description: Сайт выглядит криво, что-то не включается или тормозит
+body:
+  - type: input
+    id: url
+    attributes:
+      label: На каком сайте
+      placeholder: https://...
+  - type: textarea
+    id: what
+    attributes:
+      label: Что происходит и что ожидалось
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия расширения и Chrome
+      placeholder: "Focus Reader 1.0.0, Chrome 143"

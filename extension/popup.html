@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --acc: #f5b400; --bg: #1c1c1f; --fg: #f2f2f2; --mut: #9a9aa2; --card: #2a2a2f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 300px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); }
+  header { padding: 14px 16px 8px; }
+  h1 { font-size: 16px; margin: 0; }
+  h1 b { color: var(--acc); }
+  #host { color: var(--mut); font-size: 12px; margin-top: 2px; word-break: break-all; }
+  .card { background: var(--card); margin: 8px 12px; padding: 10px 12px; border-radius: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; }
+  .row small { color: var(--mut); display: block; font-size: 11px; }
+  label.sl { display: block; padding: 6px 0 2px; }
+  label.sl span { float: right; color: var(--mut); }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .sw { position: relative; width: 38px; height: 22px; flex: none; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw i { position: absolute; inset: 0; background: #555; border-radius: 22px; transition: .15s; cursor: pointer; }
+  .sw i::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .sw input:checked + i { background: var(--acc); }
+  .sw input:checked + i::before { transform: translateX(16px); }
+  .big { font-size: 15px; font-weight: 600; }
+  #preview { margin: 8px 12px 0; padding: 10px 12px; background: #fff; color: #111; border-radius: 10px; font-size: 14px; }
+  #preview .fr-h { font-weight: 700; }
+  footer { color: var(--mut); font-size: 11px; padding: 8px 16px 14px; }
+  kbd { background: #3a3a40; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1><b>Foc</b>us <b>Rea</b>der</h1>
+    <div id="host"></div>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div class="big">На этом сайте</div>
+      <label class="sw"><input type="checkbox" id="site"><i></i></label>
+    </div>
+    <div class="row">
+      <div>По умолчанию везде<small>для сайтов без своей настройки</small></div>
+      <label class="sw"><input type="checkbox" id="enabled"><i></i></label>
+    </div>
+  </div>
+
+  <div id="preview"></div>
+
+  <div class="card">
+    <label class="sl">Сила выделения <span id="strengthV"></span>
+      <input type="range" id="strength" min="0.25" max="0.7" step="0.05"></label>
+    <label class="sl">Яркость окончаний <span id="tailOpacityV"></span>
+      <input type="range" id="tailOpacity" min="0.35" max="1" step="0.05"></label>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>Линейка чтения<small>затемняет всё, кроме строки под курсором</small></div>
+      <label class="sw"><input type="checkbox" id="ruler"><i></i></label>
+    </div>
+    <label class="sl">Высота полосы <span id="rulerHeightV"></span>
+      <input type="range" id="rulerHeight" min="30" max="200" step="5"></label>
+    <label class="sl">Затемнение <span id="rulerDimV"></span>
+      <input type="range" id="rulerDim" min="0.15" max="0.8" step="0.05"></label>
+    <div class="row">
+      <div>Просторный текст<small>больше воздуха между строками и словами</small></div>
+      <label class="sw"><input type="checkbox" id="spacing"><i></i></label>
+    </div>
+  </div>
+
+  <footer><kbd>Alt+B</kbd> вкл/выкл на сайте · <kbd>Alt+R</kbd> линейка · <kbd>Alt+↑↓</kbd> двигать линейку</footer>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

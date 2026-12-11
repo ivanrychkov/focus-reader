@@ -1,0 +1,178 @@
+// E2E: загружаем расширение в настоящий Chromium и проверяем поведение на странице.
+// SCREENSHOTS=1 npm test — заодно обновит docs/screenshots/.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const extPath = join(root, "extension");
+const shots = process.env.SCREENSHOTS ? join(root, "docs", "screenshots") : null;
+
+const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Тест</title></head>
+<body style="font:18px Georgia;max-width:640px;margin:40px auto;color:#222">
+<h1>Как читать длинные тексты</h1>
+<p id="ru">Синдром дефицита внимания мешает удерживать взгляд на строке. Бионическое чтение подсвечивает начало каждого слова, и глаз быстрее за него цепляется.</p>
+<p id="en">Reading long articles is hard when your attention keeps drifting away from the text.</p>
+<p>Линейка чтения затемняет всё, кроме полосы под курсором, поэтому строка не теряется.</p>
+<pre id="pre">const code = "не трогать";</pre>
+<textarea id="ta">поле ввода</textarea>
+<div id="ce" contenteditable="true">редактируемый блок</div>
+<div id="dyn"></div>
+<style>
+  .btn { display: flex; align-items: center; justify-content: center; gap: 0; font-weight: 600; }
+  .safe { display: flex; gap: 12px; }
+  .safe span { display: inline-block; margin-left: 14px; padding: 0 6px; }
+  .safe b, .card b { display: block; color: red; }
+  .card > * + * { margin-top: 20px; }
+</style>
+<a id="btn" class="btn" href="#">Скачать бесплатно (1ГБ)</a>
+<div id="safe" class="safe"><svg width="10" height="10"></svg><div id="safe-text">Угрозы не найдены.</div><a href="#">Подробнее…</a></div>
+<div id="card" class="card">Версия программы</div>
+<script>setTimeout(() => { dyn.innerHTML = '<p id="late">Динамически добавленный абзац.</p>'; }, 300);</script>
+</body></html>`;
+
+let server, ctx, sw, userDataDir, baseUrl;
+
+before(async () => {
+  server = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(PAGE);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  userDataDir = await mkdtemp(join(tmpdir(), "focus-reader-"));
+  ctx = await chromium.launchPersistentContext(userDataDir, {
+    channel: "chromium", // в новом headless расширения работают
+    headless: true,
+    viewport: { width: 1280, height: 800 },
+    args: [`--disable-extensions-except=${extPath}`, `--load-extension=${extPath}`],
+  });
+  [sw] = ctx.serviceWorkers();
+  if (!sw) sw = await ctx.waitForEvent("serviceworker");
+});
+
+after(async () => {
+  await ctx?.close();
+  server?.close();
+  if (userDataDir) await rm(userDataDir, { recursive: true, force: true });
+});
+
+const setSettings = (patch) => sw.evaluate((p) => chrome.storage.sync.set(p), patch);
+const resetSettings = () => sw.evaluate(() => chrome.storage.sync.clear());
+
+async function openPage(path = "/") {
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(baseUrl + path);
+  await page.waitForFunction(() => document.querySelectorAll("fr-w").length > 0, null, { timeout: 5000 }).catch(() => {});
+  return { page, errors };
+}
+
+test("выделяет начало слов на русском и английском", async () => {
+  await resetSettings();
+  const { page, errors } = await openPage();
+  const ru = await page.$eval("#ru fr-w", (w) => [w.querySelector("fr-h").textContent, w.querySelector("fr-t").textContent]);
+  assert.deepEqual(ru, ["Син", "дром"]);
+  const en = await page.$eval("#en fr-w", (w) => w.querySelector("fr-h").textContent);
+  assert.equal(en, "Rea");
+  // текст страницы не меняется
+  assert.match(await page.$eval("#ru", (e) => e.textContent), /^Синдром дефицита внимания/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("не трогает код, поля ввода и редактируемые блоки", async () => {
+  await resetSettings();
+  const { page } = await openPage();
+  for (const sel of ["#pre", "#ce"]) assert.equal(await page.$$eval(`${sel} fr-w`, (x) => x.length), 0, sel);
+  assert.equal(await page.$eval("#ta", (e) => e.value), "поле ввода");
+  await page.close();
+});
+
+test("не ломает вёрстку: flex-кнопки и агрессивные стили сайта", async () => {
+  await resetSettings();
+  const page = await ctx.newPage();
+  await page.goto(baseUrl);
+  const measure = () => page.evaluate(() => {
+    const r = (sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; };
+    return { btn: r("#btn"), safe: r("#safe-text"), card: r("#card"), btnText: document.querySelector("#btn").innerText };
+  });
+  // эталон — та же страница без расширения
+  await setSettings({ enabled: false });
+  await page.waitForFunction(() => !document.querySelector("fr-w"));
+  const plain = await measure();
+  await setSettings({ enabled: true });
+  await page.waitForSelector("#btn fr-w");
+  await page.waitForSelector("#safe-text fr-w");
+  const styled = await measure();
+  assert.equal(styled.btnText, plain.btnText, "пробелы в flex-кнопке не должны пропадать");
+  // жирное начало слова немного расширяет текст, но не ломает строку
+  for (const k of ["btn", "safe", "card"]) {
+    assert.equal(styled[k][1], plain[k][1], `${k}: высота блока изменилась (перенос/разрыв строки)`);
+    assert.ok(Math.abs(styled[k][0] - plain[k][0]) <= plain[k][0] * 0.15 + 4, `${k}: ширина ${plain[k][0]} → ${styled[k][0]}`);
+  }
+    await page.close();
+});
+
+test("обрабатывает текст, добавленный после загрузки", async () => {
+  await resetSettings();
+  const { page } = await openPage();
+  await page.waitForSelector("#late fr-w", { timeout: 5000 });
+  await page.close();
+});
+
+test("линейка и интервалы включаются, а выключение откатывает всё", async () => {
+  await resetSettings();
+  const { page } = await openPage();
+  await setSettings({ ruler: true, spacing: true });
+  await page.mouse.move(640, 250);
+  await page.waitForSelector("#fr-ruler-band");
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")));
+  if (shots) await page.screenshot({ path: join(shots, "page.png") });
+
+  await setSettings({ enabled: false });
+  await page.waitForFunction(() => !document.querySelector("fr-w") && !document.getElementById("fr-ruler-band"));
+  assert.equal(await page.$eval("#ru", (e) => e.innerHTML.startsWith("Синдром дефицита")), true);
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")), false);
+  await page.close();
+});
+
+test("настройка конкретного сайта важнее общей", async () => {
+  await resetSettings();
+  await setSettings({ enabled: false, siteOverrides: { "127.0.0.1": true } });
+  const { page } = await openPage();
+  assert.ok((await page.$$("fr-w")).length > 0);
+  await page.close();
+});
+
+test("сила выделения применяется на лету", async () => {
+  await resetSettings();
+  const { page } = await openPage();
+  await setSettings({ strength: 0.7 });
+  await page.waitForFunction(() => document.querySelector("#ru fr-h")?.textContent === "Синдр");
+  await page.close();
+});
+
+test("окно настроек открывается без ошибок", async () => {
+  await resetSettings();
+  await setSettings({ ruler: true });
+  const id = new URL(sw.url()).host;
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 300, height: 640 });
+  await page.goto(`chrome-extension://${id}/popup.html`);
+  await page.waitForSelector("#preview .fr-h");
+  assert.equal(await page.isChecked("#enabled"), true);
+  assert.equal(await page.isChecked("#ruler"), true);
+  assert.deepEqual(errors, []);
+  if (shots) await page.screenshot({ path: join(shots, "popup.png"), fullPage: true });
+  await page.close();
+});

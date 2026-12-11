@@ -1,0 +1,76 @@
+name: Release
+
+# Каждый пуш в main прогоняет тесты и собирает zip.
+# Если версии из manifest.json ещё нет в тегах, создаётся GitHub Release
+# и, если заданы секреты, новая версия уходит в Chrome Web Store.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CWS_CONFIGURED: ${{ secrets.CWS_REFRESH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run build
+
+      - name: Новая ли это версия
+        id: version
+        run: |
+          VERSION=$(node -p "require('./extension/manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "Версия $VERSION уже выпущена, релиз не нужен."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-reader-${{ steps.version.outputs.version }}
+          path: dist/*.zip
+
+      - name: GitHub Release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          NOTES=$(node scripts/changelog-section.mjs "$VERSION")
+          gh release create "v$VERSION" "dist/focus-reader-$VERSION.zip" \
+            --target "$GITHUB_SHA" --title "Focus Reader $VERSION" --notes "$NOTES"
+
+      - name: Chrome Web Store
+        if: steps.version.outputs.new == 'true' && env.CWS_CONFIGURED == 'true'
+        env:
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: npx --yes chrome-webstore-upload-cli@4 --source "dist/focus-reader-$VERSION.zip"
+
+      - name: Напоминание про Web Store
+        if: steps.version.outputs.new == 'true' && env.CWS_CONFIGURED != 'true'
+        run: echo "::notice::Секреты Chrome Web Store не заданы — версия выпущена только на GitHub. См. docs/PUBLISHING.md"

@@ -1,0 +1,21 @@
+{
+  "name": "focus-reader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome-расширение для бионического чтения, с линейкой и интервалами для людей с СДВГ",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:unit": "node --test test/shared.test.mjs",
+    "icons": "node scripts/icons.mjs",
+    "sync-version": "node scripts/sync-version.mjs",
+    "version": "node scripts/sync-version.mjs && git add extension/manifest.json"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.2",
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=20" }
+}
