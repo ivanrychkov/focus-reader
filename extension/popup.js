@@ -8,6 +8,8 @@ const fmt = {
   tailOpacity: (v) => Math.round(v * 100) + "%",
   rulerHeight: (v) => v + " px",
   rulerDim: (v) => Math.round(v * 100) + "%",
+  lineHeight: (v) => v.toFixed(1),
+  wordSpacing: (v) => "+" + Math.round(v * 100) + "%",
 };
 
 function renderPreview() {
@@ -46,6 +48,11 @@ for (const k of Object.keys(fmt)) {
   $(k).addEventListener("input", (e) => { s[k] = Number(e.target.value); $(k + "V").textContent = fmt[k](s[k]); renderPreview(); });
   $(k).addEventListener("change", (e) => save({ [k]: Number(e.target.value) }));
 }
+
+$("shortcuts").addEventListener("click", (e) => {
+  e.preventDefault();
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+});
 
 chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   try {

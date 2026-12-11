@@ -202,6 +202,8 @@
     }
 
     if (on && settings.ruler) enableRuler(); else disableRuler();
+    document.documentElement.style.setProperty("--fr-line-height", settings.lineHeight);
+    document.documentElement.style.setProperty("--fr-word-spacing", settings.wordSpacing + "em");
     document.documentElement.classList.toggle("fr-spacing", on && !!settings.spacing);
   }
 

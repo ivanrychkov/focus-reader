@@ -144,6 +144,19 @@ test("линейка и интервалы включаются, а выключ
   await page.close();
 });
 
+test("высота строки и расстояние между словами настраиваются", async () => {
+  await resetSettings();
+  const { page } = await openPage();
+  const style = () => page.$eval("#en", (e) => { const s = getComputedStyle(e); return [parseFloat(s.lineHeight) / parseFloat(s.fontSize), parseFloat(s.wordSpacing) / parseFloat(s.fontSize)]; });
+  await setSettings({ spacing: true, lineHeight: 2.2, wordSpacing: 0.3 });
+  await page.waitForFunction(() => document.documentElement.classList.contains("fr-spacing"));
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--fr-line-height").trim() === "2.2");
+  const [lh, ws] = await style();
+  assert.ok(Math.abs(lh - 2.2) < 0.02, `line-height ${lh}`);
+  assert.ok(Math.abs(ws - 0.3) < 0.02, `word-spacing ${ws}`);
+  await page.close();
+});
+
 test("настройка конкретного сайта важнее общей", async () => {
   await resetSettings();
   await setSettings({ enabled: false, siteOverrides: { "127.0.0.1": true } });

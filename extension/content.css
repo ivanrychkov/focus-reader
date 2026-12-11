@@ -41,8 +41,8 @@ fr-t { opacity: var(--fr-tail-opacity, 0.7) !important; }
 
 html.fr-spacing p, html.fr-spacing li, html.fr-spacing dd,
 html.fr-spacing blockquote, html.fr-spacing td, html.fr-spacing article {
-  line-height: 1.8 !important;
-  word-spacing: 0.12em !important;
+  line-height: var(--fr-line-height, 1.8) !important;
+  word-spacing: var(--fr-word-spacing, 0.12em) !important;
   letter-spacing: 0.015em !important;
 }
 html.fr-spacing p { margin-bottom: 1.1em !important; }

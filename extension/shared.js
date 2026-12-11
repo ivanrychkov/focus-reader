@@ -9,6 +9,8 @@ var FR_DEFAULTS = {
   rulerHeight: 70,      // высота светлой полосы, px
   rulerDim: 0.45,       // насколько затемнять остальное
   spacing: false,       // увеличенные интервалы
+  lineHeight: 1.8,      // высота строки в режиме «Просторный текст»
+  wordSpacing: 0.12,    // доп. расстояние между словами, em
   siteOverrides: {}     // { "example.com": true/false }
 };
 

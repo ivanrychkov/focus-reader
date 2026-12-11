@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Focus Reader — бионическое чтение",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Бионическое чтение, линейка и интервалы — чтобы читать с СДВГ было проще.",
   "permissions": [
     "storage",
@@ -48,6 +48,13 @@
         "mac": "Alt+B"
       },
       "description": "Вкл/выкл бионическое чтение на этом сайте"
+    },
+    "toggle-spacing": {
+      "suggested_key": {
+        "default": "Alt+S",
+        "mac": "Alt+S"
+      },
+      "description": "Вкл/выкл просторный текст (интервалы)"
     },
     "toggle-ruler": {
       "suggested_key": {

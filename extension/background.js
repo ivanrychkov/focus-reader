@@ -2,6 +2,10 @@ importScripts("shared.js");
 
 chrome.commands.onCommand.addListener(async (command) => {
   const s = await chrome.storage.sync.get(FR_DEFAULTS);
+  if (command === "toggle-spacing") {
+    await chrome.storage.sync.set({ spacing: !s.spacing });
+    return;
+  }
   if (command === "toggle-ruler") {
     await chrome.storage.sync.set({ ruler: !s.ruler });
     return;
