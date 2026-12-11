@@ -22,6 +22,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Тест</
 <pre id="pre">const code = "не трогать";</pre>
 <textarea id="ta">поле ввода</textarea>
 <div id="ce" contenteditable="true">редактируемый блок</div>
+<div id="ce2" contenteditable="true"><p id="ce2p">Абзац внутри редактора письма</p></div>
+<div id="tb" role="textbox" aria-multiline="true"><p>Поле, похожее на редактор</p></div>
+<div id="late-editor"><p id="late-editor-p">Редактор включится позже</p></div>
+<script>setTimeout(() => document.getElementById("late-editor").setAttribute("contenteditable", "true"), 1500);</script>
 <div id="dyn"></div>
 <style>
   .btn { display: flex; align-items: center; justify-content: center; gap: 0; font-weight: 600; }
@@ -120,6 +124,28 @@ test("не ломает вёрстку: flex-кнопки и агрессивн�
     assert.ok(Math.abs(styled[k][0] - plain[k][0]) <= plain[k][0] * 0.15 + 4, `${k}: ширина ${plain[k][0]} → ${styled[k][0]}`);
   }
     await page.close();
+});
+
+test("поля ввода не форматируются ни выделением, ни интервалами", async () => {
+  await resetSettings();
+  await setSettings({ featureDefaults: { bionic: true, spacing: true }, lineHeight: 2.4 });
+  const { page } = await openPage();
+  await page.waitForFunction(() => document.documentElement.classList.contains("fr-spacing"));
+  // редактор, который стал редактируемым после того, как страница уже обработана
+  await page.waitForFunction(() => document.getElementById("late-editor").isContentEditable);
+  await page.waitForFunction(() => !document.querySelector("#late-editor fr-g"), null, { timeout: 3000 });
+  for (const sel of ["#ce2", "#tb", "#late-editor"]) {
+    assert.equal(await page.$$eval(`${sel} fr-g`, (x) => x.length), 0, `${sel}: выделение`);
+  }
+  // интервалы применяются к обычному тексту, но не к редакторам
+  const lh = (sel) => page.$eval(sel, (e) => parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(Math.abs((await lh("#ru")) - 2.4) < 0.02, "обычный текст");
+  for (const sel of ["#ce2p", "#tb p", "#late-editor-p"]) {
+    const v = await lh(sel); // "normal" даёт NaN — это и есть исходная высота строки
+    assert.ok(Number.isNaN(v) || v < 2, `${sel}: интервалы (${v})`);
+  }
+  assert.equal(await page.$eval("#late-editor", (e) => e.textContent), "Редактор включится позже");
+  await page.close();
 });
 
 test("обрабатывает текст, добавленный после загрузки", async () => {

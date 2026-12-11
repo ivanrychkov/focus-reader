@@ -17,11 +17,44 @@
 
   // ---------- Бионическое чтение ----------
 
+  // Поля ввода и редакторы никогда не форматируем: разметка внутри редактора
+  // мешает набирать текст и может попасть в само письмо или документ.
+  const TEXTBOX_ROLES = new Set(["textbox", "searchbox", "combobox"]);
+  function isEditable(el) {
+    if (el.isContentEditable) return true;
+    const ce = el.getAttribute && el.getAttribute("contenteditable");
+    if (ce !== null && ce !== undefined && ce !== "false") return true;
+    return TEXTBOX_ROLES.has(el.getAttribute && el.getAttribute("role"));
+  }
+
+  function editableRoot(el) {
+    let root = null;
+    for (let n = el; n && n.nodeType === Node.ELEMENT_NODE; n = n.parentElement) if (isEditable(n)) root = n;
+    return root;
+  }
+
+  function unwrapIn(root) {
+    const parents = new Set();
+    root.querySelectorAll("fr-g").forEach((g) => {
+      const p = g.parentNode;
+      if (!p) return;
+      p.replaceChild(document.createTextNode(g.textContent), g);
+      parents.add(p);
+    });
+    parents.forEach((p) => p.normalize());
+  }
+
+  // Элемент стал редактируемым уже после обработки страницы — снимаем разметку.
+  function onFocusIn(e) {
+    const root = e.target instanceof Element && editableRoot(e.target);
+    if (root) unwrapIn(root);
+  }
+
   function shouldSkipParent(el) {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       if (SKIP_TAGS.has(n.tagName)) return true;
       if (n.tagName === "FR-G") return true;
-      if (n.isContentEditable) return true;
+      if (isEditable(n)) return true;
       if (n.hasAttribute && n.hasAttribute("data-fr-skip")) return true;
       if (n.getAttribute && n.getAttribute("aria-hidden") === "true") return true;
     }
@@ -96,6 +129,10 @@
     processInChunks(collectTextNodes(document.body));
     observer = new MutationObserver((mutations) => {
       for (const mu of mutations) {
+        if (mu.type === "attributes") {
+          if (isEditable(mu.target)) unwrapIn(mu.target);
+          continue;
+        }
         if (mu.type === "characterData") pending.add(mu.target);
         for (const n of mu.addedNodes) {
           if (n.nodeName === "FR-G") continue;
@@ -104,7 +141,11 @@
       }
       if (!flushTimer) flushTimer = setTimeout(flushPending, 250);
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ["contenteditable", "role"]
+    });
+    document.addEventListener("focusin", onFocusIn, true);
   }
 
   function flushPending() {
@@ -122,14 +163,8 @@
     if (observer) observer.disconnect();
     observer = null;
     pending.clear();
-    const parents = new Set();
-    document.querySelectorAll("fr-g").forEach((g) => {
-      const p = g.parentNode;
-      if (!p) return;
-      p.replaceChild(document.createTextNode(g.textContent), g);
-      parents.add(p);
-    });
-    parents.forEach((p) => p.normalize());
+    document.removeEventListener("focusin", onFocusIn, true);
+    unwrapIn(document);
   }
 
   function refreshBionic() {
@@ -159,7 +194,7 @@
   }
 
   function onKey(e) {
-    if (!rulerEls || e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (!rulerEls || isEditable(e.target) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     // Alt+↑ / Alt+↓ — двигать линейку с клавиатуры
     if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       lastY += (e.key === "ArrowDown" ? 1 : -1) * settings.rulerHeight * 0.5;
