@@ -27,6 +27,7 @@
   #preview { margin: 6px 10px; padding: 8px 12px; background: #fff; color: #111; border-radius: 10px; font-size: 14px; }
   #preview .fr-h { font-weight: 700; }
   footer { color: var(--mut); font-size: 11px; padding: 2px 14px 10px; }
+  .hint { color: var(--mut); font-size: 11px; }
   footer a { color: var(--acc); }
   kbd { background: #3a3a40; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
 </style>
@@ -43,7 +44,7 @@
       <label class="sw"><input type="checkbox" id="site"><i></i></label>
     </div>
     <div class="row">
-      <div>По умолчанию везде<small>для остальных сайтов</small></div>
+      <div title="Для сайтов без своей настройки">По умолчанию везде</div>
       <label class="sw"><input type="checkbox" id="enabled"><i></i></label>
     </div>
   </div>
@@ -61,7 +62,7 @@
 
   <div class="card">
     <div class="row">
-      <div>Линейка чтения<small>строка под курсором, двигать Alt+↑↓</small></div>
+      <div title="Подсвечивает строку под курсором. Двигать с клавиатуры: Alt+↑ / Alt+↓">Линейка чтения <span class="hint">Alt+↑↓</span></div>
       <label class="sw"><input type="checkbox" id="ruler"><i></i></label>
     </div>
     <div class="pair">
