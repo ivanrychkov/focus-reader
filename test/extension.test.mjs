@@ -248,6 +248,17 @@ test("окно настроек открывается без ошибок", asy
   assert.equal(await page.isChecked("#bionicAll"), true);
   assert.equal(await page.isChecked("#rulerAll"), true);
   assert.equal(await page.isChecked("#spacingAll"), false);
+  // клавиши в окне — ровно те, что Chrome назначил на самом деле
+  const shown = await page.evaluate(() => new Promise((resolve) => chrome.commands.getAll((cmds) => {
+    const map = { "toggle-site": "bionic", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
+    resolve(cmds.filter((c) => map[c.name]).map((c) => {
+      const el = document.getElementById("key-" + map[c.name]);
+      return { real: c.shortcut || "", shown: el.hidden ? "" : el.textContent };
+    }));
+  })));
+  assert.equal(shown.length, 3);
+  for (const k of shown) assert.equal(k.shown, k.real);
+  console.log("# назначенные клавиши:", JSON.stringify(shown.map((k) => k.real)));
   // Chrome ограничивает окно расширения 600px по высоте — иначе появится прокрутка
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   assert.ok(height <= 500, `окно настроек слишком высокое: ${height}px`);

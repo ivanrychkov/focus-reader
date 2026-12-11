@@ -51,6 +51,23 @@ for (const k of Object.keys(fmt)) {
   $(k).addEventListener("change", (e) => save({ [k]: Number(e.target.value) }));
 }
 
+// Показываем клавиши, которые Chrome назначил на самом деле: при обновлении
+// расширения или если сочетание занято, он может их не назначить.
+const COMMAND_FEATURE = { "toggle-site": "bionic", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
+chrome.commands.getAll((commands) => {
+  let missing = 0;
+  for (const c of commands) {
+    const f = COMMAND_FEATURE[c.name];
+    if (!f) continue;
+    if (c.shortcut) { $("key-" + f).textContent = c.shortcut; $("key-" + f).hidden = false; }
+    else missing++;
+  }
+  if (missing) {
+    $("keys-note").textContent = missing === 3 ? "Горячие клавиши не назначены." : "Не всем функциям назначены клавиши.";
+    $("shortcuts").textContent = "Назначить";
+  }
+});
+
 $("shortcuts").addEventListener("click", (e) => {
   e.preventDefault();
   chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
