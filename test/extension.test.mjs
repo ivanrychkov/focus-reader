@@ -16,7 +16,7 @@ const shots = process.env.SCREENSHOTS ? join(root, "docs", "screenshots") : null
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Тест</title></head>
 <body style="font:18px Georgia;max-width:640px;margin:40px auto;color:#222">
 <h1>Как читать длинные тексты</h1>
-<p id="ru">Синдром дефицита внимания мешает удерживать взгляд на строке. Бионическое чтение подсвечивает начало каждого слова, и глаз быстрее за него цепляется.</p>
+<p id="ru">Синдром дефицита внимания мешает удерживать взгляд на строке. Выделение начала слов подсвечивает начало каждого слова, и глаз быстрее за него цепляется.</p>
 <p id="en">Reading long articles is hard when your attention keeps drifting away from the text.</p>
 <p>Линейка чтения затемняет всё, кроме полосы под курсором, поэтому строка не теряется.</p>
 <pre id="pre">const code = "не трогать";</pre>
@@ -67,7 +67,7 @@ after(async () => {
   if (userDataDir) await rm(userDataDir, { recursive: true, force: true });
 });
 
-const setSettings = (patch) => sw.evaluate((p) => chrome.storage.sync.set({ schema: 2, ...p }), patch);
+const setSettings = (patch) => sw.evaluate((p) => chrome.storage.sync.set({ schema: 3, ...p }), patch);
 const setRaw = (raw) => sw.evaluate((p) => chrome.storage.sync.set(p), raw);
 const resetSettings = () => sw.evaluate(() => chrome.storage.sync.clear());
 
@@ -110,10 +110,10 @@ test("не ломает вёрстку: flex-кнопки и агрессивн�
     return { btn: r("#btn"), safe: r("#safe-text"), card: r("#card"), btnText: document.querySelector("#btn").innerText };
   });
   // эталон — та же страница без расширения
-  await setSettings({ featureDefaults: { bionic: false } });
+  await setSettings({ featureDefaults: { words: false } });
   await page.waitForFunction(() => !document.querySelector("fr-w"));
   const plain = await measure();
-  await setSettings({ featureDefaults: { bionic: true } });
+  await setSettings({ featureDefaults: { words: true } });
   await page.waitForSelector("#btn fr-w");
   await page.waitForSelector("#safe-text fr-w");
   const styled = await measure();
@@ -128,7 +128,7 @@ test("не ломает вёрстку: flex-кнопки и агрессивн�
 
 test("поля ввода не форматируются ни выделением, ни интервалами", async () => {
   await resetSettings();
-  await setSettings({ featureDefaults: { bionic: true, spacing: true }, lineHeight: 2.4 });
+  await setSettings({ featureDefaults: { words: true, spacing: true }, lineHeight: 2.4 });
   const { page } = await openPage();
   await page.waitForFunction(() => document.documentElement.classList.contains("fr-spacing"));
   // редактор, который стал редактируемым после того, как страница уже обработана
@@ -164,7 +164,7 @@ test("линейка и интервалы включаются, а выключ
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")));
   if (shots) await page.screenshot({ path: join(shots, "page.png") });
 
-  await setSettings({ sites: { "127.0.0.1": { bionic: false, ruler: false, spacing: false } } });
+  await setSettings({ sites: { "127.0.0.1": { words: false, ruler: false, spacing: false } } });
   await page.waitForFunction(() => !document.querySelector("fr-w") && !document.getElementById("fr-ruler-band"));
   assert.equal(await page.$eval("#ru", (e) => e.innerHTML.startsWith("Синдром дефицита")), true);
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains("fr-spacing")), false);
@@ -185,7 +185,7 @@ test("высота строки и расстояние между словам�
 });
 
 const pageState = (page) => page.evaluate(() => ({
-  bionic: !!document.querySelector("fr-w"),
+  words: !!document.querySelector("fr-w"),
   ruler: !!document.getElementById("fr-ruler-band"),
   spacing: document.documentElement.classList.contains("fr-spacing"),
 }));
@@ -199,11 +199,11 @@ async function openAt(origin) {
 
 test("функции на сайте независимы, и включение на одном сайте не протекает на другой", async () => {
   await resetSettings();
-  await setSettings({ sites: { "127.0.0.1": { bionic: false, ruler: true } } });
+  await setSettings({ sites: { "127.0.0.1": { words: false, ruler: true } } });
   const here = await openAt("127.0.0.1");
-  assert.deepEqual(await pageState(here), { bionic: false, ruler: true, spacing: false });
+  assert.deepEqual(await pageState(here), { words: false, ruler: true, spacing: false });
   const other = await openAt("localhost");
-  assert.deepEqual(await pageState(other), { bionic: true, ruler: false, spacing: false });
+  assert.deepEqual(await pageState(other), { words: true, ruler: false, spacing: false });
   await here.close();
   await other.close();
 });
@@ -212,16 +212,16 @@ test("настройки версии 1.x подхватываются без п
   await resetSettings();
   await setRaw({ enabled: true, ruler: true, siteOverrides: { "127.0.0.1": false } });
   const off = await openAt("127.0.0.1");
-  assert.deepEqual(await pageState(off), { bionic: false, ruler: false, spacing: false });
+  assert.deepEqual(await pageState(off), { words: false, ruler: false, spacing: false });
   const on = await openAt("localhost");
-  assert.deepEqual(await pageState(on), { bionic: true, ruler: true, spacing: false });
+  assert.deepEqual(await pageState(on), { words: true, ruler: true, spacing: false });
   await off.close();
   await on.close();
 });
 
 test("настройка конкретного сайта важнее общей", async () => {
   await resetSettings();
-  await setSettings({ featureDefaults: { bionic: false }, sites: { "127.0.0.1": { bionic: true } } });
+  await setSettings({ featureDefaults: { words: false }, sites: { "127.0.0.1": { words: true } } });
   const { page } = await openPage();
   assert.ok((await page.$$("fr-w")).length > 0);
   await page.close();
@@ -245,12 +245,12 @@ test("окно настроек открывается без ошибок", asy
   await page.setViewportSize({ width: 380, height: 300 });
   await page.goto(`chrome-extension://${id}/popup.html`);
   await page.waitForSelector("#preview .fr-h");
-  assert.equal(await page.isChecked("#bionicAll"), true);
+  assert.equal(await page.isChecked("#wordsAll"), true);
   assert.equal(await page.isChecked("#rulerAll"), true);
   assert.equal(await page.isChecked("#spacingAll"), false);
   // клавиши в окне — ровно те, что Chrome назначил на самом деле
   const shown = await page.evaluate(() => new Promise((resolve) => chrome.commands.getAll((cmds) => {
-    const map = { "toggle-site": "bionic", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
+    const map = { "toggle-site": "words", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
     resolve(cmds.filter((c) => map[c.name]).map((c) => {
       const el = document.getElementById("key-" + map[c.name]);
       return { real: c.shortcut || "", shown: el.hidden ? "" : el.textContent };

@@ -7,14 +7,14 @@ async function loadSettings() {
 // При обновлении переносим настройки старой схемы в новую.
 chrome.runtime.onInstalled.addListener(async () => {
   const raw = await chrome.storage.sync.get(null);
-  if (raw.schema === 2) return;
+  if (raw.schema === FR_DEFAULTS.schema) return;
   const s = frLoad(raw);
   await chrome.storage.sync.set(s);
   await chrome.storage.sync.remove(FR_LEGACY_KEYS);
 });
 
 // Горячие клавиши переключают функцию только на текущем сайте.
-const COMMANDS = { "toggle-site": "bionic", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
+const COMMANDS = { "toggle-site": "words", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
 
 chrome.commands.onCommand.addListener(async (command) => {
   const feature = COMMANDS[command];

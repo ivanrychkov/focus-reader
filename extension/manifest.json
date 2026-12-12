@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Focus Reader — бионическое чтение",
-  "version": "1.2.2",
-  "description": "Бионическое чтение, линейка и интервалы — чтобы читать с СДВГ было проще.",
+  "name": "Focus Reader",
+  "version": "1.3.0",
+  "description": "Выделение начала слов, линейка и интервалы — чтобы длинные тексты читались легче.",
   "permissions": [
     "storage",
     "activeTab"
@@ -47,7 +47,7 @@
         "default": "Alt+B",
         "mac": "Alt+B"
       },
-      "description": "Бионическое чтение на этом сайте"
+      "description": "Выделение начала слов на этом сайте"
     },
     "toggle-spacing": {
       "suggested_key": {

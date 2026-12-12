@@ -10,12 +10,12 @@
   ]);
   const HAS_LETTER = /\p{L}/u;
 
-  let bionicOn = false;
+  let wordsOn = false;
   let observer = null;
   let pending = new Set();
   let flushTimer = null;
 
-  // ---------- Бионическое чтение ----------
+  // ---------- Выделение начала слов ----------
 
   // Поля ввода и редакторы никогда не форматируем: разметка внутри редактора
   // мешает набирать текст и может попасть в само письмо или документ.
@@ -104,7 +104,7 @@
   function processInChunks(nodes) {
     let i = 0;
     const step = (deadline) => {
-      if (!bionicOn) return;
+      if (!wordsOn) return;
       const start = performance.now();
       while (i < nodes.length) {
         const n = nodes[i++];
@@ -122,9 +122,9 @@
     else setTimeout(fn, 16);
   }
 
-  function applyBionic() {
-    if (bionicOn) return;
-    bionicOn = true;
+  function applyWords() {
+    if (wordsOn) return;
+    wordsOn = true;
     document.documentElement.style.setProperty("--fr-tail-opacity", settings.tailOpacity);
     processInChunks(collectTextNodes(document.body));
     observer = new MutationObserver((mutations) => {
@@ -157,9 +157,9 @@
     if (nodes.length) processInChunks(nodes);
   }
 
-  function removeBionic() {
-    if (!bionicOn) return;
-    bionicOn = false;
+  function removeWords() {
+    if (!wordsOn) return;
+    wordsOn = false;
     if (observer) observer.disconnect();
     observer = null;
     pending.clear();
@@ -167,9 +167,9 @@
     unwrapIn(document);
   }
 
-  function refreshBionic() {
+  function refreshWords() {
     // перестраиваем при смене силы выделения
-    if (bionicOn) { removeBionic(); applyBionic(); }
+    if (wordsOn) { removeWords(); applyWords(); }
   }
 
   // ---------- Линейка чтения ----------
@@ -230,11 +230,11 @@
     root.style.setProperty("--fr-line-height", settings.lineHeight);
     root.style.setProperty("--fr-word-spacing", settings.wordSpacing + "em");
 
-    if (frFeatureOn(settings, HOST, "bionic")) {
-      if (prev && bionicOn && (prev.strength !== settings.strength || prev.minWordLen !== settings.minWordLen)) refreshBionic();
-      else applyBionic();
+    if (frFeatureOn(settings, HOST, "words")) {
+      if (prev && wordsOn && (prev.strength !== settings.strength || prev.minWordLen !== settings.minWordLen)) refreshWords();
+      else applyWords();
     } else {
-      removeBionic();
+      removeWords();
     }
     if (frFeatureOn(settings, HOST, "ruler")) enableRuler(); else disableRuler();
     root.classList.toggle("fr-spacing", frFeatureOn(settings, HOST, "spacing"));

@@ -1,8 +1,8 @@
 {
   "name": "focus-reader",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "private": true,
-  "description": "Chrome-расширение для бионического чтения, с линейкой и интервалами для людей с СДВГ",
+  "description": "Chrome-расширение: выделение начала слов, линейка чтения и интервалы — чтобы длинные тексты читались легче",
   "license": "MIT",
   "type": "module",
   "scripts": {

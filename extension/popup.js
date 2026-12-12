@@ -38,7 +38,7 @@ function render() {
 
 function save(patch) {
   Object.assign(s, patch);
-  chrome.storage.sync.set({ ...patch, schema: 2 });
+  chrome.storage.sync.set({ ...patch, schema: FR_DEFAULTS.schema });
   render();
 }
 
@@ -53,7 +53,7 @@ for (const k of Object.keys(fmt)) {
 
 // Показываем клавиши, которые Chrome назначил на самом деле: при обновлении
 // расширения или если сочетание занято, он может их не назначить.
-const COMMAND_FEATURE = { "toggle-site": "bionic", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
+const COMMAND_FEATURE = { "toggle-site": "words", "toggle-ruler": "ruler", "toggle-spacing": "spacing" };
 chrome.commands.getAll((commands) => {
   let missing = 0;
   for (const c of commands) {
@@ -80,8 +80,8 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   } catch {}
   chrome.storage.sync.get(null, (raw) => {
     s = frLoad(raw);
-    if (raw.schema !== 2) {
-      // настройки из версии 1.x — переносим (обычно это уже сделал background)
+    if (raw.schema !== FR_DEFAULTS.schema) {
+      // настройки предыдущих версий — переносим (обычно это уже сделал background)
       chrome.storage.sync.set(s, () => chrome.storage.sync.remove(FR_LEGACY_KEYS));
     }
     render();

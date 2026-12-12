@@ -2,12 +2,12 @@
 
 // Три независимые функции. У каждой — значение «везде по умолчанию»
 // и, при желании, своё значение для конкретного сайта.
-var FR_FEATURES = ["bionic", "ruler", "spacing"];
+var FR_FEATURES = ["words", "ruler", "spacing"];
 
 var FR_DEFAULTS = {
-  schema: 2,
-  featureDefaults: { bionic: true, ruler: false, spacing: false },
-  sites: {},            // { "example.com": { bionic: false, ruler: true } }
+  schema: 3,
+  featureDefaults: { words: true, ruler: false, spacing: false },
+  sites: {},            // { "example.com": { words: false, ruler: true } }
 
   strength: 0.45,       // какая доля слова выделяется жирным
   tailOpacity: 0.7,     // яркость невыделенной части слова
@@ -33,8 +33,17 @@ function frLoad(raw) {
   s.featureDefaults = Object.assign({}, FR_DEFAULTS.featureDefaults, raw.featureDefaults);
   s.sites = Object.assign({}, raw.sites);
 
-  if (raw.schema !== 2) {
-    if (hasOwn(raw, "enabled")) s.featureDefaults.bionic = !!raw.enabled;
+  if (raw.schema === 2) {
+    // 1.2.x называла выделение начала слов ключом "bionic"
+    var renameKey = function (o) {
+      var c = Object.assign({}, o);
+      if (hasOwn(c, "bionic")) { c.words = !!c.bionic; delete c.bionic; }
+      return c;
+    };
+    s.featureDefaults = renameKey(s.featureDefaults);
+    for (var h in s.sites) if (hasOwn(s.sites, h)) s.sites[h] = renameKey(s.sites[h]);
+  } else if (raw.schema !== 3) {
+    if (hasOwn(raw, "enabled")) s.featureDefaults.words = !!raw.enabled;
     if (hasOwn(raw, "ruler")) s.featureDefaults.ruler = !!raw.ruler;
     if (hasOwn(raw, "spacing")) s.featureDefaults.spacing = !!raw.spacing;
     var old = raw.siteOverrides || {};
@@ -42,12 +51,12 @@ function frLoad(raw) {
       if (!hasOwn(old, host)) continue;
       // раньше «выключено на сайте» гасило всё; «включено» — включало выделение
       var site = Object.assign({}, s.sites[host]);
-      if (old[host]) site.bionic = true;
-      else { site.bionic = false; site.ruler = false; site.spacing = false; }
+      if (old[host]) site.words = true;
+      else { site.words = false; site.ruler = false; site.spacing = false; }
       s.sites[host] = site;
     }
   }
-  s.schema = 2;
+  s.schema = FR_DEFAULTS.schema;
   return s;
 }
 
