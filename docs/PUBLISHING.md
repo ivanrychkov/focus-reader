@@ -5,12 +5,13 @@
 ## Как выпустить новую версию
 
 ```bash
-npm version patch   # или minor / major — поднимет версию и в manifest.json
-# допишите раздел в CHANGELOG.md, закоммитьте
-git push --follow-tags
+npm version patch   # или minor / major — меняет версию в package.json и manifest.json
+# допишите раздел ## [X.Y.Z] в CHANGELOG.md
+git commit -am "Описание изменений (X.Y.Z)"
+git push
 ```
 
-(Тег можно и не пушить: workflow сам создаст `vX.Y.Z`, если такой ещё нет.)
+Теги вручную не ставьте и не пушьте: тег `vX.Y.Z` создаёт CI вместе с релизом, на том коммите, который прошёл тесты. Если тег уже есть, CI считает версию выпущенной и релиз пропускает. Поэтому в `.npmrc` отключено автоматическое создание тега в `npm version`.
 
 ## Разовая настройка Web Store
 

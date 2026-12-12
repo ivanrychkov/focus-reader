@@ -60,7 +60,7 @@ SCREENSHOTS=1 npm test   # обновить docs/screenshots
 
 ### Релизы
 
-Выпуск автоматический: `npm version patch|minor|major`, дописать [CHANGELOG](CHANGELOG.md), запушить в `main`. CI прогонит тесты, создаст GitHub Release с zip и, если настроены ключи, опубликует версию в Chrome Web Store — см. [docs/PUBLISHING.md](docs/PUBLISHING.md).
+Выпуск автоматический: `npm version patch|minor|major`, дописать [CHANGELOG](CHANGELOG.md), закоммитить и запушить в `main` (теги ставит CI сам). CI прогонит тесты, создаст GitHub Release с zip и, если настроены ключи, опубликует версию в Chrome Web Store — см. [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 ## Лицензия
 
