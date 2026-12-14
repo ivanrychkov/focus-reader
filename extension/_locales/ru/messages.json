@@ -1,0 +1,89 @@
+{
+  "extName": {
+    "message": "Focus Reader"
+  },
+  "extDescription": {
+    "message": "Выделение начала слов, линейка и интервалы — чтобы длинные тексты читались легче."
+  },
+  "cmdWords": {
+    "message": "Выделение начала слов на этом сайте"
+  },
+  "cmdSpacing": {
+    "message": "Интервалы на этом сайте"
+  },
+  "cmdRuler": {
+    "message": "Линейка чтения на этом сайте"
+  },
+  "preview": {
+    "message": "Мозг читает быстрее, когда видит начало слова."
+  },
+  "hostToggles": {
+    "message": "Переключатели — для $HOST$",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "pageUnavailable": {
+    "message": "Эта страница недоступна для расширений"
+  },
+  "keysNoneAssigned": {
+    "message": "Горячие клавиши не назначены."
+  },
+  "keysSomeMissing": {
+    "message": "Не всем функциям назначены клавиши."
+  },
+  "keysAssign": {
+    "message": "Назначить"
+  },
+  "featureWords": {
+    "message": "Начало слов"
+  },
+  "featureRuler": {
+    "message": "Линейка чтения"
+  },
+  "featureSpacing": {
+    "message": "Интервалы"
+  },
+  "rulerHint": {
+    "message": "Подсвечивает строку под курсором. Двигать с клавиатуры: Alt+↑ / Alt+↓"
+  },
+  "everywhere": {
+    "message": "везде"
+  },
+  "everywhereHint": {
+    "message": "Включать на всех сайтах, где не задано иначе"
+  },
+  "thisSite": {
+    "message": "На этом сайте"
+  },
+  "strength": {
+    "message": "Выделение"
+  },
+  "tails": {
+    "message": "Окончания"
+  },
+  "rulerHeight": {
+    "message": "Высота"
+  },
+  "rulerDim": {
+    "message": "Затемнение"
+  },
+  "lineHeight": {
+    "message": "Высота строки"
+  },
+  "wordSpacing": {
+    "message": "Между словами"
+  },
+  "keysNote": {
+    "message": "Горячие клавиши переключают функцию на этом сайте."
+  },
+  "keysNoteHint": {
+    "message": "Горячие клавиши переключают функцию на текущем сайте"
+  },
+  "keysSetup": {
+    "message": "Настроить клавиши"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "extName": {
+    "message": "Focus Reader"
+  },
+  "extDescription": {
+    "message": "Bold word starts, a reading ruler and extra spacing make long texts easier to read."
+  },
+  "cmdWords": {
+    "message": "Word starts on this site"
+  },
+  "cmdSpacing": {
+    "message": "Spacing on this site"
+  },
+  "cmdRuler": {
+    "message": "Reading ruler on this site"
+  },
+  "preview": {
+    "message": "Your brain reads faster when it sees the start of a word."
+  },
+  "hostToggles": {
+    "message": "Toggles apply to $HOST$",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "pageUnavailable": {
+    "message": "Extensions can't run on this page"
+  },
+  "keysNoneAssigned": {
+    "message": "No shortcuts assigned."
+  },
+  "keysSomeMissing": {
+    "message": "Not every feature has a shortcut."
+  },
+  "keysAssign": {
+    "message": "Assign"
+  },
+  "featureWords": {
+    "message": "Word starts"
+  },
+  "featureRuler": {
+    "message": "Reading ruler"
+  },
+  "featureSpacing": {
+    "message": "Spacing"
+  },
+  "rulerHint": {
+    "message": "Highlights the line under the cursor. Move it from the keyboard: Alt+↑ / Alt+↓"
+  },
+  "everywhere": {
+    "message": "everywhere"
+  },
+  "everywhereHint": {
+    "message": "Turn on for every site that has no setting of its own"
+  },
+  "thisSite": {
+    "message": "On this site"
+  },
+  "strength": {
+    "message": "Boldness"
+  },
+  "tails": {
+    "message": "Word endings"
+  },
+  "rulerHeight": {
+    "message": "Height"
+  },
+  "rulerDim": {
+    "message": "Dimming"
+  },
+  "lineHeight": {
+    "message": "Line height"
+  },
+  "wordSpacing": {
+    "message": "Between words"
+  },
+  "keysNote": {
+    "message": "Shortcuts toggle a feature on this site."
+  },
+  "keysNoteHint": {
+    "message": "Shortcuts toggle a feature on the current site"
+  },
+  "keysSetup": {
+    "message": "Set up shortcuts"
+  }
+}

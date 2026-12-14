@@ -1,5 +1,9 @@
 const $ = (id) => document.getElementById(id);
-const PREVIEW = "Мозг читает быстрее, когда видит начало слова.";
+const t = (key, subs) => chrome.i18n.getMessage(key, subs);
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+const PREVIEW = t("preview");
 let host = "";
 let s = frLoad({});
 
@@ -24,7 +28,7 @@ function renderPreview() {
 }
 
 function render() {
-  $("host").textContent = host ? `Переключатели — для ${host}` : "Эта страница недоступна для расширений";
+  $("host").textContent = host ? t("hostToggles", [host]) : t("pageUnavailable");
   for (const f of FR_FEATURES) {
     const on = frFeatureOn(s, host, f);
     $(f).checked = on;
@@ -63,8 +67,8 @@ chrome.commands.getAll((commands) => {
     else missing++;
   }
   if (missing) {
-    $("keys-note").textContent = missing === 3 ? "Горячие клавиши не назначены." : "Не всем функциям назначены клавиши.";
-    $("shortcuts").textContent = "Назначить";
+    $("keys-note").textContent = missing === 3 ? t("keysNoneAssigned") : t("keysSomeMissing");
+    $("shortcuts").textContent = t("keysAssign");
   }
 });
 
