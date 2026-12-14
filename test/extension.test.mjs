@@ -20,6 +20,10 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Тест</
 <p id="en">Reading long articles is hard when your attention keeps drifting away from the text.</p>
 <p>Линейка чтения затемняет всё, кроме полосы под курсором, поэтому строка не теряется.</p>
 <pre id="pre">const code = "не трогать";</pre>
+<!-- код без <pre>/<code>: как на GitHub, в Monaco и в документации -->
+<table id="gh"><tr><td class="blob-num">1</td><td id="gh-line" class="blob-code blob-code-inner" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">function readLongText(article) { return article }</td></tr></table>
+<div class="monaco-editor"><div class="view-line"><span id="monaco-line">const reading = attention.keeps.drifting</span></div></div>
+<p id="inline-p">Запустите команду <span id="mono-span" style="font-family: 'JetBrains Mono', monospace">install package quickly</span> в терминале.</p>
 <textarea id="ta">поле ввода</textarea>
 <div id="ce" contenteditable="true">редактируемый блок</div>
 <div id="ce2" contenteditable="true"><p id="ce2p">Абзац внутри редактора письма</p></div>
@@ -90,6 +94,22 @@ test("выделяет начало слов на русском и англий
   // текст страницы не меняется
   assert.match(await page.$eval("#ru", (e) => e.textContent), /^Синдром дефицита внимания/);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("код не форматируется, даже если он размечен не через <pre>/<code>", async () => {
+  await resetSettings();
+  await setSettings({ featureDefaults: { words: true, spacing: true }, lineHeight: 2.4 });
+  const { page } = await openPage();
+  await page.waitForSelector("#inline-p fr-w");
+  for (const sel of ["#gh", "#monaco-line", "#mono-span"]) {
+    assert.equal(await page.$$eval(`${sel} fr-w`, (x) => x.length), 0, sel);
+  }
+  // обычный текст вокруг моноширинного фрагмента по-прежнему выделяется
+  assert.equal(await page.$eval("#inline-p fr-h", (e) => e.textContent), "Запу");
+  // и строки кода не получают увеличенных интервалов
+  const lh = await page.$eval("#gh-line", (e) => parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(Number.isNaN(lh) || lh < 2, `интервалы в коде: ${lh}`);
   await page.close();
 });
 

@@ -42,7 +42,8 @@ fr-t { opacity: var(--fr-tail-opacity, 0.7) !important; }
 /* Интервалы — только для обычного текста, не для полей ввода и редакторов. */
 html.fr-spacing :is(p, li, dd, blockquote, td, article):not(
   [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *,
-  [role="textbox"], [role="textbox"] *, [role="searchbox"] *, [role="combobox"] *) {
+  [role="textbox"], [role="textbox"] *, [role="searchbox"] *, [role="combobox"] *,
+  pre *, code, code *, .blob-code, .blob-code *, .highlight *, .monaco-editor *, .CodeMirror *, .cm-editor *, .ace_editor *) {
   line-height: var(--fr-line-height, 1.8) !important;
   word-spacing: var(--fr-word-spacing, 0.12em) !important;
   letter-spacing: 0.015em !important;

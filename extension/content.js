@@ -50,7 +50,24 @@
     if (root) unwrapIn(root);
   }
 
+  // Код: кроме <pre>/<code>, сайты показывают его обычными div и таблицами
+  // (GitHub, Monaco, CodeMirror). Узнаём его по моноширинному шрифту
+  // и по классам известных редакторов кода.
+  const CODE_CONTAINERS = ".monaco-editor, .CodeMirror, .cm-editor, .ace_editor, .blob-code, .react-code-text, .highlight, .hljs";
+  const MONO_FONT = /monospace|mono\b|courier|consolas|menlo|monaco|lucida console|source code|fira code|cascadia|inconsolata/i;
+  const monoCache = new WeakMap();
+  function isMonospace(el) {
+    if (monoCache.has(el)) return monoCache.get(el);
+    const first = (getComputedStyle(el).fontFamily || "").split(",")[0];
+    const mono = MONO_FONT.test(first) || /^\s*monospace\s*$/i.test(first);
+    monoCache.set(el, mono);
+    return mono;
+  }
+
   function shouldSkipParent(el) {
+    // шрифт наследуется, поэтому достаточно проверить ближайшего родителя текста
+    if (isMonospace(el)) return true;
+    if (el.closest && el.closest(CODE_CONTAINERS)) return true;
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       if (SKIP_TAGS.has(n.tagName)) return true;
       if (n.tagName === "FR-G") return true;
